@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Currency Converter</title>
+
+    <style>
+        /*
+           result div holds the friendly conversion output inside a
+           bordered card, similar to the bordered div from the hw5
+           states problem.
+       */
+        #result {
+            border: 1px solid black;
+            width: 300px;
+            min-height: 60px;
+            padding: 10px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+<h1>Currency Converter</h1>
+
+<!--
+    The Frankfurter API returns currency exchange rates.
+    Endpoint: https://api.frankfurter.dev/v1/latest?amount=<amount>&from=<CUR>&to=<CUR>
+    Parameters:
+      amount - how much money to convert
+      from   - the source currency code
+      to     - the target currency code
+-->
+
+<!-- User types how much money to convert (the amount parameter). -->
+<label for="amountInput">Amount:</label>
+<input type="number" id="amountInput" value="1" min="0">
+
+<!-- Source currency (the from parameter). -->
+<label for="fromCurrency">From:</label>
+<select id="fromCurrency"></select>
+
+<!-- Target currency (the to parameter). -->
+<label for="toCurrency">To:</label>
+<select id="toCurrency"></select>
+
+<!-- This button sends the request to the API. -->
+<input type="button" id="convertButton" value="Convert">
+
+<!-- The friendly conversion result appears inside this bordered div. -->
+<div id="result"></div>
+
+<script>
+    /*
+        List of currency codes used to build both dropdown menus.
+    */
+    let currencies = [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY",
+        "CAD",
+        "AUD",
+        "CHF",
+        "CNY",
+        "INR",
+        "MXN",
+    ];
+
+    function createCurrencyOptions() {
+        /*
+            This function fills both the "from" and "to" dropdowns with
+            option elements built from the currencies array.
+
+            The "from" menu defaults to USD and the "to" menu defaults
+            to EUR.
+
+            Inputs:
+            - None
+
+            Outputs:
+            - Populated from/to dropdown menus
+        */
+        let fromCurrency = document.getElementById("fromCurrency");
+        let toCurrency = document.getElementById("toCurrency");
+
+        for (let i = 0; i < currencies.length; i++) {
+            let fromOption = document.createElement("option");
+            fromOption.value = currencies[i];
+            fromOption.text = currencies[i];
+
+            let toOption = document.createElement("option");
+            toOption.value = currencies[i];
+            toOption.text = currencies[i];
+
+            if (currencies[i] === "USD") {
+                fromOption.selected = true;
+            }
+
+            if (currencies[i] === "EUR") {
+                toOption.selected = true;
+            }
+
+            fromCurrency.appendChild(fromOption);
+            toCurrency.appendChild(toOption);
+        }
+    }
+
+    function convertCurrency() {
+        /*
+            This function reads the amount and the two currency codes,
+            calls the Frankfurter API with those parameters, and displays
+            the converted amount in a user-friendly format.
+
+            Inputs:
+            - None (reads the amount input and both dropdown menus)
+
+            Outputs:
+            - Friendly conversion result shown in the result div
+        */
+        let amount = document.getElementById("amountInput").value;
+        let from = document.getElementById("fromCurrency").value;
+        let to = document.getElementById("toCurrency").value;
+        let result = document.getElementById("result");
+
+        // Guard against an empty or invalid amount before calling the API.
+        if (amount === "" || Number(amount) < 0) {
+            result.innerHTML = "Please enter a valid amount.";
+            return;
+        }
+
+        // The API cannot convert a currency to itself.
+        if (from === to) {
+            result.innerHTML = "Please choose two different currencies.";
+            return;
+        }
+
+        // Build the request URL with the amount, from, and to parameters.
+        let url = "https://api.frankfurter.dev/v1/latest?amount=" +
+            encodeURIComponent(amount) +
+            "&from=" + from +
+            "&to=" + to;
+
+        fetch(url)
+            .then(function(response) {
+                return response.json();
+            })
+            .then(function(data) {
+                // Pull the converted amount out of the rates object.
+                let converted = data.rates[to];
+
+                result.innerHTML =
+                    "<p><strong>" + data.amount + " " + data.base +
+                    " = " + converted.toFixed(2) + " " + to + "</strong></p>" +
+                    "<p><em>Rates as of " + data.date + "</em></p>";
+            })
+            .catch(function(error) {
+                result.innerHTML =
+                    "Something went wrong contacting the API. " +
+                    "Please try again.";
+            });
+    }
+
+    window.onload = function() {
+        createCurrencyOptions();
+
+        document.getElementById("convertButton").onclick = convertCurrency;
+    };
+</script>
+</body>
+</html>
